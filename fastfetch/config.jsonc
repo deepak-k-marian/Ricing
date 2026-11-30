@@ -16,8 +16,12 @@
     "break",
     "title",
     "separator",
+    "break",
     "kernel",
-    "uptime",
+    {
+      "type": "os",
+      "format": "{name} {version-id}"
+    },
     "shell",
     "break",
     "board",

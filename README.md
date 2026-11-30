@@ -17,8 +17,8 @@ A colored braille Kori logo shown next to system info when I run `fastfetch`.
 Install fastfetch first, then run the setup script from the repo root:
 
 ```
-chmod +x setup.sh
-./setup.sh
+chmod +x fastfetch/setup.sh
+./fastfetch/setup.sh
 fastfetch
 ```
 

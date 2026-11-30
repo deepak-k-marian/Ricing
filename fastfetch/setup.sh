@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-SRC_DIR="$REPO_DIR/fastfetch"
+SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEST_DIR="$HOME/.config/fastfetch"
 
 if ! command -v fastfetch >/dev/null 2>&1; then
