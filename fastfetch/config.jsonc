@@ -5,10 +5,10 @@
       "separator": " - ",
     },
 
-  // custom logo
+  // custom logo, __HOME__ is replaced by setup.sh at install time
   "logo":{
     "type": "file",
-    "source": "/home/jackoftrades/.config/fastfetch/kori_color.ans",
+    "source": "__HOME__/.config/fastfetch/kori_color.ans",
     "padding": {"right": 2}
     },
 
