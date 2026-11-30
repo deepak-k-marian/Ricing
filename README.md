@@ -8,16 +8,17 @@ A colored braille Kori logo shown next to system info when I run `fastfetch`.
 
 ### Files
 
+- `setup.sh`: installs the fastfetch config and logo into `~/.config/fastfetch/`.
 - `fastfetch/config.jsonc`: fastfetch config with the logo and module layout.
 - `fastfetch/kori_color.ans`: colored braille logo that fastfetch displays.
 
 ### Usage
 
-Copy both files into fastfetch's config folder, then run it:
+Install fastfetch first, then run the setup script from the repo root:
 
 ```
-mkdir -p ~/.config/fastfetch
-cp fastfetch/config.jsonc fastfetch/kori_color.ans ~/.config/fastfetch/
+chmod +x setup.sh
+./setup.sh
 fastfetch
 ```
 
