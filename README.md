@@ -2,7 +2,11 @@
 
 My Fedora KDE setup, starting with a colored braille Kori logo for fastfetch.
 
-## Files
+## Fastfetch
+
+A colored braille Kori logo shown next to system info when I run `fastfetch`.
+
+### Files
 
 - `485px-Mascot-kori-kde30logo-kori.png`: source image for the logo.
 - `kori_braille.py`: generates plain braille art (`kori_plain.txt`) and colored art (`kori_color.ans`) from the image.
@@ -10,7 +14,7 @@ My Fedora KDE setup, starting with a colored braille Kori logo for fastfetch.
 - `kori_plain.txt`: plain braille art, no color codes.
 - `kori_color.ans`: colored braille art for fastfetch.
 
-## Usage
+### Usage
 
 Generate both files from the image, 40 characters wide:
 
@@ -36,6 +40,7 @@ fastfetch
 - Python 3
 - Pillow (`pip install pillow`)
 - fastfetch
+- A terminal with truecolor support and a Nerd Font
 
 ## Preview
 
