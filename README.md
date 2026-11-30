@@ -8,11 +8,12 @@ A colored braille Kori logo shown next to system info when I run `fastfetch`.
 
 ### Files
 
-- `485px-Mascot-kori-kde30logo-kori.png`: source image for the logo.
-- `kori_braille.py`: generates plain braille art (`kori_plain.txt`) and colored art (`kori_color.ans`) from the image.
-- `colorize_braille.py`: colors existing braille art (`kori_plain.txt`) using colors sampled from the image.
-- `kori_plain.txt`: plain braille art, no color codes.
-- `kori_color.ans`: colored braille art for fastfetch.
+- `fastfetch/485px-Mascot-kori-kde30logo-kori.png`: source image for the logo.
+- `fastfetch/kori_braille.py`: generates plain braille art from the image.
+- `fastfetch/colorize_braille.py`: colors braille art using colors sampled from the image.
+- `fastfetch/kori_plain.txt`: plain braille art, no color codes.
+- `fastfetch/kori_color.ans`: colored braille art for fastfetch.
+- `fastfetch/config.jsonc`: fastfetch config that uses the logo and module layout.
 
 ### Usage
 
