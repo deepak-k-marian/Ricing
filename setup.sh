@@ -21,6 +21,22 @@ check_home() {
     [ -n "${HOME:-}" ] || die "HOME is not set"
 }
 
+# Ensures a command exists. Offers to install it with dnf when run interactively.
+ensure_pkg() {
+    local pkg="$1"
+    if command -v "$pkg" >/dev/null 2>&1; then
+        return 0
+    fi
+    if [ -t 0 ] && command -v dnf >/dev/null 2>&1; then
+        read -r -p "$pkg is not installed. Install it now with dnf? [y/N] " answer
+        if [[ "$answer" =~ ^[Yy]$ ]]; then
+            sudo dnf install -y "$pkg" || die "$pkg install failed"
+            return 0
+        fi
+    fi
+    die "$pkg is not installed. Install it first: sudo dnf install $pkg"
+}
+
 # Installs fastfetch config and logo. Returns non-zero on failure.
 setup_fastfetch() {
     local src_dir="$REPO_DIR/fastfetch"
@@ -29,21 +45,8 @@ setup_fastfetch() {
     local logo_name="kori_color.ans"
     local backup=""
 
-    log "== fastfetch =="
-
-    # Prerequisites
-    if ! command -v fastfetch >/dev/null 2>&1; then
-        if [ -t 0 ] && command -v dnf >/dev/null 2>&1; then
-            read -r -p "fastfetch is not installed. Install it now with dnf? [y/N] " answer
-            if [[ "$answer" =~ ^[Yy]$ ]]; then
-                sudo dnf install -y fastfetch || die "fastfetch install failed"
-            else
-                die "install fastfetch first: sudo dnf install fastfetch"
-            fi
-        else
-            die "fastfetch is not installed. Install it first: sudo dnf install fastfetch"
-        fi
-    fi
+    log "fastfetch"
+    ensure_pkg fastfetch
 
     # Source files
     for f in "$config_name" "$logo_name"; do
@@ -95,10 +98,59 @@ setup_fastfetch() {
     log "fastfetch installed to $dest_dir"
 }
 
+# Installs the Starship prompt config. Returns non-zero on failure.
+setup_starship() {
+    local src="$REPO_DIR/starship/starship.toml"
+    local dest="$DEST_ROOT/starship.toml"
+    local backup=""
+
+    log "starship"
+    ensure_pkg starship
+
+    [ -f "$src" ] || die "missing $src"
+    [ -w "$DEST_ROOT" ] || die "$DEST_ROOT is not writable"
+
+    # Back up existing config
+    if [ -f "$dest" ]; then
+        backup="$dest.$(date +%Y%m%d-%H%M%S).bak"
+        cp "$dest" "$backup"
+        log "backed up existing config to $backup"
+    fi
+
+    # Write atomically
+    TMP_CONFIG="$(mktemp "$DEST_ROOT/.starship.toml.XXXXXX")"
+    cp -f "$src" "$TMP_CONFIG"
+    chmod 644 "$TMP_CONFIG"
+    mv -f "$TMP_CONFIG" "$dest"
+    TMP_CONFIG=""
+
+    # Validate; roll back if starship rejects the config
+    if ! STARSHIP_CONFIG="$dest" starship prompt >/dev/null 2>&1; then
+        warn "starship rejected the new config"
+        if [ -n "$backup" ]; then
+            cp -f "$backup" "$dest"
+            warn "restored previous config from $backup"
+        else
+            rm -f "$dest"
+            warn "removed invalid config; no previous config to restore"
+        fi
+        return 1
+    fi
+
+    log "starship installed to $dest"
+
+    # The prompt only appears if bashrc initializes starship. Tell the user, don't edit bashrc.
+    if ! grep -qs 'starship init bash' "$HOME/.bashrc"; then
+        warn 'add this line to ~/.bashrc to enable the prompt:'
+        warn '    eval "$(starship init bash)"'
+    fi
+}
+
 main() {
     check_home
     setup_fastfetch || die "fastfetch setup failed"
-    log "done. run: fastfetch"
+    setup_starship || die "starship setup failed"
+    log "done. open a new terminal, or run: fastfetch"
 }
 
 main "$@"
