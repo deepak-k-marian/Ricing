@@ -1,5 +1,87 @@
 #!/usr/bin/env bash
 # Ricing setup: installs the dotfiles in this repo into ~/.config and ~/.bashrc.
+
+# =============================================================================
+# RICING: HANDOVER NOTES
+#
+# WHAT THIS IS
+#   A personal Fedora KDE rice. One script (setup.sh) installs the configs in
+#   this repo into the current user's home directory. Modules so far:
+#     - fastfetch: fastfetch/config.jsonc (template) + fastfetch/kori_color.ans
+#     - starship:  starship/starship.toml (prompt preset, Nerd Font symbols)
+#     - bashrc:    a marked block appended to ~/.bashrc that runs starship and
+#                  fastfetch on each new shell
+#
+# WHY IT IS BUILT THIS WAY
+#   - Configs are copied, not symlinked, so the repo can be cloned to a new
+#     machine and installed in one step.
+#   - The fastfetch template contains __HOME__, which is replaced at install
+#     time. JSON cannot expand $HOME, and this keeps the repo free of
+#     machine-specific paths.
+#   - Every install step backs up the existing file first (timestamped .bak),
+#     writes to a temp file, then moves it into place, so a failure never
+#     leaves a half-written config.
+#   - Every step validates its result and rolls back on failure. fastfetch is
+#     checked with `fastfetch -c`, starship with `starship prompt`, and the
+#     bashrc block with `bash -n`.
+#   - The bashrc edit only touches the text between the markers
+#     "# >>> ricing >>>" and "# <<< ricing <<<". Everything else in .bashrc is
+#     left alone, and reruns replace the block instead of duplicating it.
+#   - Missing tools are never silently installed. The script asks first, and
+#     only when run from an interactive terminal on a dnf system.
+#
+# HOW TO RUN
+#   sudo dnf install fastfetch starship     (or let the script offer)
+#   ./setup.sh
+#   open a new terminal
+#
+# CURRENT STATE (as of last verification)
+#   - Repo is pushed and verified by cloning it fresh.
+#   - setup.sh passes a syntax check and was tested in a sandboxed HOME with
+#     stubbed fastfetch/starship/dnf. Install, backup, and rerun behavior are
+#     confirmed. Rollback on rejected configs was tested for fastfetch only.
+#   - NOT yet tested: a real `starship prompt` validation (the sandbox used a
+#     stub that always succeeds), and the install on the real machine.
+#
+# KNOWN GOTCHAS
+#   - The user's ~/.bashrc had a hand-written "RICE section" from before this
+#     script existed. It must be removed by hand, or fastfetch and starship
+#     will run twice per shell. The script does not remove it, because it
+#     only manages its own marked block.
+#   - The logo path in config.jsonc is filled from $HOME at install time, so
+#     it works on any account.
+#   - Hardware lines (board, CPU, peripherals) show whatever machine the
+#     script runs on. The layout carries over, the values do not.
+#   - Fonts and fastfetch/starship themselves are not installed by the script
+#     beyond the offer to install fastfetch and starship. The Nerd Font
+#     (JetBrainsMono Nerd Font) is a manual install from nerdfonts.com.
+#   - Terminal colors are sampled from a 485px source image. The colors look
+#     different on IPS and AMOLED screens. This is expected.
+#
+# HOW TO EXTEND
+#   Add a function setup_<module>() that follows the pattern of
+#   setup_fastfetch or setup_starship: check the tool, back up, write to a
+#   temp file, move into place, validate, roll back on failure. Then call it
+#   from main(). Put the module's files in their own folder in the repo.
+#
+# OPEN ITEMS / NEXT STEPS
+#   - Verify the real starship validation on the machine, and confirm the
+#     prompt looks right in a new terminal.
+#   - Remove the old manual RICE section from ~/.bashrc.
+#   - Optional: add a preview image for the starship prompt to the README.
+#   - Optional: add the terminal color scheme or Konsole profile as a module.
+#   - Optional: Nerd Font icons for fastfetch keys (the config has placeholder
+#     labels only, and the icons are left for the owner to choose).
+#
+# CONTEXT FOR OTHER AI ASSISTANTS
+#   The owner prefers concise replies, direct critique, and complete file
+#   contents when asked for code. They work on Fedora KDE with Konsole, bash,
+#   and the JetBrainsMono Nerd Font. Keep changes minimal, and keep the repo
+#   layout: setup.sh at the root, one folder per module. When changing code,
+#   reverify by cloning the pushed repo fresh and running the script in a
+#   sandboxed HOME, since that matches what the owner will do.
+# =============================================================================
+
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
