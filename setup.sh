@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Ricing setup: installs the dotfiles in this repo into ~/.config.
+# Ricing setup: installs the dotfiles in this repo into ~/.config and ~/.bashrc.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEST_ROOT="$HOME/.config"
+BASHRC="$HOME/.bashrc"
+BEGIN_MARK="# >>> ricing >>>"
+END_MARK="# <<< ricing <<<"
 TMP_CONFIG=""
 
 log()  { printf '==> %s\n' "$*"; }
@@ -138,18 +141,62 @@ setup_starship() {
     fi
 
     log "starship installed to $dest"
+}
 
-    # The prompt only appears if bashrc initializes starship. Tell the user, don't edit bashrc.
-    if ! grep -qs 'starship init bash' "$HOME/.bashrc"; then
-        warn 'add this line to ~/.bashrc to enable the prompt:'
-        warn '    eval "$(starship init bash)"'
+# Writes the managed Starship and fastfetch block into ~/.bashrc.
+# Only the block between the markers is replaced; everything else is kept.
+setup_bashrc() {
+    local backup=""
+    local block tmp
+
+    log "bashrc"
+    [ -f "$BASHRC" ] || touch "$BASHRC"
+    [ -w "$BASHRC" ] || die "$BASHRC is not writable"
+
+    read -r -d '' block <<'EOF' || true
+# >>> ricing >>>
+# Managed by setup.sh in the Ricing repo. Edit the repo, not this block.
+if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init bash)"
+fi
+
+if [ "${TERM_PROGRAM:-}" != "vscode" ] && [ -z "${VSCODE_INJECTION:-}" ] && command -v fastfetch >/dev/null 2>&1; then
+    fastfetch
+fi
+# <<< ricing <<<
+EOF
+
+    # Back up before touching anything
+    backup="$BASHRC.$(date +%Y%m%d-%H%M%S).bak"
+    cp "$BASHRC" "$backup"
+    log "backed up $BASHRC to $backup"
+
+    # Build the new file: old content minus any previous block, then the new block
+    tmp="$(mktemp "$HOME/.bashrc.XXXXXX")"
+    TMP_CONFIG="$tmp"
+    awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
+        index($0, b) == 1 { skip = 1; next }
+        index($0, e) == 1 { skip = 0; next }
+        !skip { print }
+    ' "$BASHRC" > "$tmp"
+    printf '\n%s\n' "$block" >> "$tmp"
+
+    # Validate the syntax before replacing the real file
+    if ! bash -n "$tmp"; then
+        die "generated bashrc has a syntax error; $BASHRC was not changed (backup: $backup)"
     fi
+
+    chmod 644 "$tmp"
+    mv -f "$tmp" "$BASHRC"
+    TMP_CONFIG=""
+    log "bashrc block written; open a new terminal to see it"
 }
 
 main() {
     check_home
     setup_fastfetch || die "fastfetch setup failed"
     setup_starship || die "starship setup failed"
+    setup_bashrc || die "bashrc setup failed"
     log "done. open a new terminal, or run: fastfetch"
 }
 
